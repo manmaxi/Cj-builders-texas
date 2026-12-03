@@ -22,6 +22,16 @@
     });
   }
 
+  // Services dropdown: click to open, Escape or a click outside closes it.
+  document.querySelectorAll('[data-drop]').forEach(function (drop) {
+    var btn = drop.querySelector('button');
+    var set = function (open) { drop.classList.toggle('is-open', open); btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', function (e) { e.stopPropagation(); set(!drop.classList.contains('is-open')); });
+    document.addEventListener('click', function (e) { if (!drop.contains(e.target)) set(false); });
+    drop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); btn.focus(); } });
+    drop.addEventListener('focusout', function (e) { if (!drop.contains(e.relatedTarget)) set(false); });
+  });
+
   // Mobile action bar: shown once the hero actions scroll out of view.
   var bar = document.querySelector('[data-action-bar]');
   var heroActions = document.querySelector('[data-hero-actions]');
