@@ -595,3 +595,15 @@ a.tl:hover { color: var(--bronze); }
 .proc2 .steps6 { grid-template-columns: repeat(2, minmax(0, 1fr)); align-self: start; }
 @media (max-width: 1100px) { .proc2 .steps6 { grid-template-columns: 1fr; } }
 .v2 .header .mobile-nav .m-actions .btn--call { width: auto; padding-inline: 14px; }
+
+/* ---- tighter section rhythm (Dec. 2026): 160px between sections on phones felt empty ---- */
+.v2 .section { padding-block: clamp(56px, 8vw, 120px); }
+.v2 .svc-intro-sec { padding-block: clamp(48px, 6vw, 104px); }
+@media (max-width: 700px) {
+  .v2 .section { padding-block: 52px; }
+  .v2 .svc-intro-sec { padding-block: 44px; }
+  .v2 .work-head, .v2 #process .work-head, .v2 #work .work-head { margin-bottom: 24px; gap: 14px; }
+  .v2 .home-svc .sec-head { margin-bottom: 24px; }
+  .v2 .also { margin-top: 18px; }
+  .v2 .why__grid, .v2 .invest-lite, .v2 .area-lite__grid, .v2 .faq-grid { gap: 28px; }
+}
