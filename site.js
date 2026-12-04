@@ -265,28 +265,3 @@
     io.observe(sec);
   } else go();
 })();
-
-// Photo hotspots: one open at a time; Escape or a second tap closes.
-(function () {
-  var btns = document.querySelectorAll('[data-hs]');
-  if (!btns.length) return;
-  function close(except) { btns.forEach(function (b) { if (b !== except) { b.setAttribute('aria-expanded', 'false'); document.getElementById(b.getAttribute('aria-controls')).hidden = true; } }); }
-  btns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      var open = b.getAttribute('aria-expanded') === 'true';
-      close(b); b.setAttribute('aria-expanded', String(!open)); document.getElementById(b.getAttribute('aria-controls')).hidden = open;
-    });
-  });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
-})();
-
-// Videos play only while on screen, and never on their own under reduced motion.
-(function () {
-  var vids = document.querySelectorAll('video[data-autoplay-view]');
-  if (!vids.length) return;
-  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  vids.forEach(function (v) {
-    if (still || !('IntersectionObserver' in window)) { v.controls = true; v.preload = 'metadata'; return; }
-    new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } else v.pause(); }); }, { threshold: 0.35 }).observe(v);
-  });
-})();
