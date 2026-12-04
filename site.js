@@ -185,3 +185,83 @@
   var btn = document.querySelector('[data-menu-btn]');
   if (btn) btn.addEventListener('click', function () { if (btn.getAttribute('aria-expanded') === 'true') header.classList.add('is-solid'); else set(); });
 })();
+
+// Google reviews: fetched live from Google (Places API) when the section nears the screen.
+// Nothing is stored on our side. Without JS, or if Google is unavailable, the static summary and links stay.
+(function () {
+  var sec = document.querySelector('[data-g-reviews]');
+  if (!sec) return;
+  var key = sec.getAttribute('data-key'), id = sec.getAttribute('data-place'), started = false;
+  var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function link(href, text) { var a = el('a', null, text); a.href = href; a.rel = 'noopener'; a.target = '_blank'; return a; }
+  function stars(n) { var s = el('span', 'stars'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', n + ' out of 5 stars'); s.innerHTML = new Array(Math.round(n) + 1).join(STAR); return s; }
+
+  function render(place) {
+    if (typeof place.rating === 'number') {
+      var r = place.rating.toFixed(1);
+      sec.querySelectorAll('[data-rev-rating]').forEach(function (n) { n.textContent = r; });
+      var st = sec.querySelector('[data-rev-stars]');
+      if (st) { st.setAttribute('aria-label', 'Rated ' + r + ' out of 5'); st.innerHTML = new Array(Math.round(place.rating) + 1).join(STAR); }
+    }
+    if (place.userRatingCount) sec.querySelectorAll('[data-rev-count]').forEach(function (n) { n.textContent = place.userRatingCount; });
+    var revs = place.reviews || [], list = sec.querySelector('[data-rev-list]');
+    if (!revs.length || !list) return;
+    revs.forEach(function (rv) {
+      var a = rv.authorAttribution || {}, li = el('li', 'g-rev__card'), head = el('div', 'g-rev__head'), who = el('div', 'g-rev__who');
+      if (a.photoURI) {
+        var im = el('img', 'g-rev__avatar'); im.src = a.photoURI; im.alt = ''; im.width = 40; im.height = 40; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
+        head.appendChild(im);
+      }
+      who.appendChild(a.uri ? link(a.uri, a.displayName || 'Google user') : el('span', 'g-rev__name', a.displayName || 'Google user'));
+      var meta = el('span', 'g-rev__meta');
+      if (rv.rating) meta.appendChild(stars(rv.rating));
+      if (rv.relativePublishTimeDescription) meta.appendChild(el('span', null, rv.relativePublishTimeDescription));
+      who.appendChild(meta); head.appendChild(who); li.appendChild(head);
+      if (rv.text) {
+        var t = el('p', 'g-rev__text', rv.text); li.appendChild(t);
+        requestAnimationFrame(function () {
+          if (t.scrollHeight > t.clientHeight + 2) {
+            var more = el('button', 'g-rev__more', 'Read more'); more.type = 'button'; more.setAttribute('aria-expanded', 'false');
+            more.addEventListener('click', function () { var o = t.classList.toggle('is-open'); more.textContent = o ? 'Show less' : 'Read more'; more.setAttribute('aria-expanded', String(o)); });
+            t.after(more);
+          }
+        });
+      }
+      var foot = el('p', 'g-rev__links');
+      if (rv.googleMapsURI) foot.appendChild(link(rv.googleMapsURI, 'See on Google'));
+      if (rv.flagContentURI) foot.appendChild(link(rv.flagContentURI, 'Report review'));
+      if (foot.childNodes.length) li.appendChild(foot);
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    var note = sec.querySelector('[data-rev-note]'); if (note) note.hidden = false;
+    var nav = sec.querySelector('[data-rev-nav]');
+    if (nav) {
+      var step = function (d) { var c = list.querySelector('.g-rev__card'); list.scrollBy({ left: d * (c ? c.getBoundingClientRect().width + 20 : 320), behavior: 'smooth' }); };
+      var sync = function () { nav.hidden = list.scrollWidth <= list.clientWidth + 4; };
+      nav.querySelector('[data-rev-prev]').addEventListener('click', function () { step(-1); });
+      nav.querySelector('[data-rev-next]').addEventListener('click', function () { step(1); });
+      sync(); window.addEventListener('resize', sync, { passive: true });
+    }
+    sec.classList.add('is-live');
+  }
+
+  function go() {
+    if (started || !key || !id) return; started = true;
+    window.__cjReviews = function () {
+      google.maps.importLibrary('places').then(function (lib) {
+        var place = new lib.Place({ id: id });
+        return place.fetchFields({ fields: ['rating', 'userRatingCount', 'reviews', 'googleMapsURI'] }).then(function () { render(place); });
+      }).catch(function () { /* quota reached or blocked: keep the static summary */ });
+    };
+    var s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&loading=async&callback=__cjReviews';
+    s.async = true;
+    document.head.appendChild(s);
+  }
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); go(); } }, { rootMargin: '600px 0px' });
+    io.observe(sec);
+  } else go();
+})();
